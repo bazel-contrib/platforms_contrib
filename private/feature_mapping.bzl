@@ -3,6 +3,7 @@
 load(
     "//cpu/x86_64:x86_64_private.bzl",
     "X86_64_EXTRA_FEATURES",
+    "X86_64_FEATURES",
     "X86_64_FEATURE_REFINEMENTS",
     "X86_64_LLVM_FEATURES",
 )
@@ -44,14 +45,26 @@ def _report_error(report):
     return None
 
 def x86_64_feature_constraint_names(report):
-    """Returns the available or unavailable constraint name for every declared feature."""
+    """Maps a complete x86-64 detector report to constraints for //host:native.
+
+    Args:
+        report: The decoded JSON object from the CPU feature detector.
+
+    Returns:
+        Sorted constraint names for detected features and missing baseline features.
+    """
     error = _report_error(report)
     if error:
         fail(error)
     features = report["features"] | report["extras"]
+
+    # //host:native inherits no CPU features. Let missing features default to unavailable
+    # so runners using use_target_platform_constraints can run on CPUs that have them.
+    # Baseline features default to available, so their absence must be explicit.
     return sorted([
         name + ("_available" if features[name] else "_unavailable")
         for name in X86_64_LLVM_FEATURES + X86_64_EXTRA_FEATURES
+        if features[name] or name in X86_64_FEATURES["v1"]
     ])
 
 validation_for_tests = struct(report_error = _report_error)
