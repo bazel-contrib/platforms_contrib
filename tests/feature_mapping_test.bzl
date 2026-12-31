@@ -1,9 +1,5 @@
-"""Tests for x86-64 host feature detection and runner selection."""
-
-load("@bazel_features//:features.bzl", "bazel_features")
-load("@rules_testing//lib:analysis_test.bzl", "analysis_test")
 load("@rules_testing//lib:test_suite.bzl", "test_suite")
-load("//cpu/x86_64:x86_64_private.bzl", "X86_64_EXTRA_FEATURES", "X86_64_FEATURES", "X86_64_LLVM_FEATURES")
+load("//cpu/x86_64:x86_64_private.bzl", "X86_64_EXTRA_FEATURES", "X86_64_LLVM_FEATURES")
 load("//private:feature_mapping.bzl", "validation_for_tests", "x86_64_feature_constraint_names")
 
 visibility("private")
@@ -60,73 +56,6 @@ def _missing_prerequisite_test(env):
     report["features"]["avx10.2"] = True
     env.expect.that_str(validation_for_tests.report_error(report)).contains("requires avx10.1")
 
-_Avx2Info = provider("Whether select() considers AVX2 available.", fields = ["available"])
-
-def _avx2_impl(ctx):
-    return [_Avx2Info(available = ctx.attr.available)]
-
-_avx2 = rule(implementation = _avx2_impl, attrs = {"available": attr.bool()})
-
-def _runner_avx2_impl(ctx):
-    return [ctx.attr.avx2[_Avx2Info]]
-
-_runner_avx2 = rule(
-    implementation = _runner_avx2_impl,
-    attrs = {"avx2": attr.label(cfg = "exec")},
-    toolchains = ["@bazel_tools//tools/cpp:test_runner_toolchain_type"],
-)
-
-def _expect_avx2(available):
-    def impl(env, target):
-        env.expect.that_bool(target[_Avx2Info].available).equals(available)
-
-    return impl
-
-def _runner_tests(name):
-    report = _report()
-    report["features"].update([(feature, True) for feature in X86_64_FEATURES["v1"]])
-    for platform, features in {
-        "detected": x86_64_feature_constraint_names(report),
-        "explicit_negative": ["avx2_unavailable"],
-        "avx2_worker": ["avx2_available"],
-    }.items():
-        native.platform(
-            name = name + "_" + platform,
-            constraint_values = ["@platforms//cpu:x86_64"] + ["//cpu/x86_64/feature:" + feature for feature in features],
-        )
-    _avx2(
-        name = name + "_select",
-        available = select({
-            "//cpu/x86_64/feature:avx2": True,
-            "//cpu/x86_64/feature:no_avx2": False,
-        }),
-        tags = ["manual"],
-    )
-    _runner_avx2(
-        name = name + "_run",
-        avx2 = ":" + name + "_select",
-        tags = ["manual"],
-    )
-    for target, platform, available in [
-        ("select", "detected", False),
-        ("select", "explicit_negative", False),
-        ("run", "detected", True),
-        ("run", "explicit_negative", False),
-    ]:
-        analysis_test(
-            name = "{}_{}_{}_test".format(name, target, platform),
-            target = ":" + name + "_" + target,
-            impl = _expect_avx2(available),
-            config_settings = {
-                "//command_line_option:platforms": str(Label(":" + name + "_" + platform)),
-                # Bazel picks the first compatible platform.
-                "//command_line_option:extra_execution_platforms": [
-                    str(Label(":" + name + "_avx2_worker")),
-                    str(Label(":" + name + "_explicit_negative")),
-                ],
-            },
-        )
-
 def feature_mapping_test_suite(name):
     test_suite(
         name = name,
@@ -138,5 +67,3 @@ def feature_mapping_test_suite(name):
             _missing_prerequisite_test,
         ],
     )
-    if bazel_features.toolchains.has_use_target_platform_constraints:
-        _runner_tests(name + "_runner")

@@ -45,14 +45,11 @@ def _report_error(report):
     return None
 
 def x86_64_feature_constraint_names(report):
-    """Returns the names of the constraints that describe the reported CPU on a platform without a parent."""
+    """Returns the constraint names of all available features and all unavailable baseline features."""
     error = _report_error(report)
     if error:
         fail(error)
     features = report["features"] | report["extras"]
-
-    # Missing features outside the baseline already default to unavailable. Setting them explicitly
-    # would prevent tests built for the platform from running on CPUs that have them.
     return sorted([
         name + ("_available" if features[name] else "_unavailable")
         for name in X86_64_LLVM_FEATURES + X86_64_EXTRA_FEATURES

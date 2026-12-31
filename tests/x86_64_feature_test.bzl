@@ -1,6 +1,6 @@
+load("@bazel_features//:features.bzl", "bazel_features")
 load("@rules_testing//lib:analysis_test.bzl", "analysis_test")
 load("//cpu/x86_64:x86_64.bzl", "x86_64_level_constraints")
-load("//cpu/x86_64:x86_64_private.bzl", "X86_64_FEATURES", "X86_64_LLVM_FEATURES")
 
 _Selections = provider(fields = ["baseline", "v4", "sse", "avx", "amx_bf16"])
 
@@ -22,6 +22,15 @@ _selections = rule(
         "avx": attr.string(),
         "amx_bf16": attr.string(),
     },
+)
+
+def _runner_selections_impl(ctx):
+    return [ctx.attr.selections[_Selections]]
+
+_runner_selections = rule(
+    implementation = _runner_selections_impl,
+    attrs = {"selections": attr.label(cfg = "exec")},
+    toolchains = ["@bazel_tools//tools/cpp:test_runner_toolchain_type"],
 )
 
 def _baseline_test(env, target):
@@ -63,18 +72,15 @@ def x86_64_feature_test_suite(name):
     native.platform(name = name + "_baseline", constraint_values = ["@platforms//cpu:x86_64"])
     native.platform(name = name + "_arm", constraint_values = ["@platforms//cpu:aarch64"])
     native.platform(
-        name = name + "_explicit_negatives",
-        constraint_values = ["@platforms//cpu:x86_64"] + [
-            "//cpu/x86_64/feature:" + feature + ("_available" if feature in X86_64_FEATURES["v1"] else "_unavailable")
-            for feature in X86_64_LLVM_FEATURES
-        ],
-    )
-    native.platform(
         name = name + "_kernel",
         constraint_values = ["@platforms//cpu:x86_64"] + [
             "//cpu/x86_64/feature:" + feature + "_unavailable"
             for feature in ["x87", "mmx", "sse", "sse2"]
         ],
+    )
+    native.platform(
+        name = name + "_v1",
+        constraint_values = ["@platforms//cpu:x86_64"] + x86_64_level_constraints("v1"),
     )
     native.platform(
         name = name + "_v4",
@@ -88,10 +94,30 @@ def x86_64_feature_test_suite(name):
         avx = _feature_state("avx"),
         amx_bf16 = _feature_state("amx-bf16"),
     )
-    for platform, impl in [("baseline", _baseline_test), ("explicit_negatives", _baseline_test), ("kernel", _kernel_test), ("v4", _v4_test), ("arm", _arm_test)]:
+    for platform, impl in [("baseline", _baseline_test), ("kernel", _kernel_test), ("v4", _v4_test), ("arm", _arm_test)]:
         analysis_test(
             name = name + "_" + platform + "_test",
             target = ":" + name + "_selections",
             impl = impl,
             config_settings = {"//command_line_option:platforms": str(Label("//tests:" + name + "_" + platform))},
+        )
+
+    # Tests built for v1 can run on v4, but not on a CPU that lacks baseline features.
+    if bazel_features.toolchains.has_use_target_platform_constraints:
+        _runner_selections(
+            name = name + "_runner_selections",
+            selections = ":" + name + "_selections",
+            tags = ["manual"],
+        )
+        analysis_test(
+            name = name + "_runner_test",
+            target = ":" + name + "_runner_selections",
+            impl = _v4_test,
+            config_settings = {
+                "//command_line_option:platforms": str(Label("//tests:" + name + "_v1")),
+                "//command_line_option:extra_execution_platforms": [
+                    str(Label("//tests:" + name + "_kernel")),
+                    str(Label("//tests:" + name + "_v4")),
+                ],
+            },
         )
