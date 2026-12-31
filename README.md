@@ -233,11 +233,8 @@ platform(
 )
 ```
 
-On a platform without a parent, omitted features default to unavailable (except for the baseline).
-For example, omitting AVX2 and explicitly setting `avx2_unavailable` both match `no_avx2` in a `select()`.
-The difference matters for test runners that use `use_target_platform_constraints`.
-Omitting AVX2 allows a worker with AVX2 to run the test, while an explicit `avx2_unavailable` rules out that worker.
-Use explicit negatives to override inherited features or disable baseline features.
+Features that are not listed count as unavailable (except for the baseline), so a platform may conservatively omit features.
+Only mark features as unavailable explicitly to override the baseline or a parent platform, since e.g. `avx2_unavailable` can prevent the platform's tests from running on machines with AVX2.
 
 A platform's flags persist after transitions to platforms that don't set them.
 Platforms that don't correspond to a specific CPU should thus reset the model with `flags = ["--@platforms_contrib//cpu/x86_64:model="]`, as `@platforms_contrib//host:generic` does.
