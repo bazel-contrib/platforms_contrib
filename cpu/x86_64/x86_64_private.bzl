@@ -10,7 +10,8 @@ X86_64_FEATURES = {
 
 X86_64_LEVELS = X86_64_FEATURES.keys()
 
-# LLVM feature names, excluding the levels above and deprecated compatibility flags.
+# LLVM feature names, excluding the levels above, the APX features below and deprecated
+# compatibility flags.
 X86_64_FEATURES_WITHOUT_LEVEL = [
     "adx",
     "aes",
@@ -39,37 +40,29 @@ X86_64_FEATURES_WITHOUT_LEVEL = [
     "avxvnni",
     "avxvnniint16",
     "avxvnniint8",
-    "ccmp",
-    "cf",
     "cldemote",
     "clflushopt",
     "clwb",
     "clzero",
     "cmpccxadd",
-    "egpr",
     "enqcmd",
     "fma4",
     "fsgsbase",
     "gfni",
     "hreset",
     "invpcid",
-    "jmpabs",
     "kl",
     "lwp",
     "movdir64b",
     "movdiri",
     "movrs",
     "mwaitx",
-    "ndd",
-    "nf",
     "pclmul",
     "pconfig",
     "pku",
-    "ppx",
     "prefetchi",
     "prfchw",
     "ptwrite",
-    "push2pop2",
     "raoint",
     "rdpid",
     "rdpru",
@@ -97,6 +90,19 @@ X86_64_FEATURES_WITHOUT_LEVEL = [
     "xsavec",
     "xsaveopt",
     "xsaves",
+]
+
+# LLVM names of the APX features, which compilers enable with -mapx-features=<feature> instead of
+# -m<feature>.
+X86_64_APX_FEATURES = [
+    "ccmp",
+    "cf",
+    "egpr",
+    "jmpabs",
+    "ndd",
+    "nf",
+    "ppx",
+    "push2pop2",
     "zu",
 ]
 
@@ -114,7 +120,7 @@ X86_64_LLVM_FEATURES = sorted([
     feature
     for features in X86_64_FEATURES.values()
     for feature in features
-] + X86_64_FEATURES_WITHOUT_LEVEL)
+] + X86_64_FEATURES_WITHOUT_LEVEL + X86_64_APX_FEATURES)
 
 # Feature prerequisites used by constraint_setting.refines_constraint_value.
 # Unlisted features refine @platforms//cpu:x86_64.
