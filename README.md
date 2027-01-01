@@ -146,10 +146,11 @@ Bazel 9.2.0 and later enforce completeness.
 * the `config_setting`s `<feature>` and `no_<feature>` for `select()`
 
 Features of the x86-64 baseline (`fxsr`, `mmx`, `sse`, `sse2` and `x87`) default to available, all other features to unavailable.
-See [`x86_64_private.bzl`](cpu/x86_64/x86_64_private.bzl) for the full list of features.
+`@platforms_contrib//cpu/x86_64:x86_64.bzl` exports the feature names: `X86_64_LLVM_FEATURES` lists those named after LLVM's, `X86_64_APX_FEATURES` the APX features among them, which compilers enable with `-mapx-features=<feature>` instead of `-m<feature>`, and `X86_64_EXTRA_FEATURES` the additional CPUID capabilities.
 
 **Levels:** The [x86-64 microarchitecture levels](https://gitlab.com/x86-psABIs/x86-64-ABI) `v1` to `v4` are recognized by the set of features they imply.
 The `x86_64_level_constraints("vN")` function in `@platforms_contrib//cpu/x86_64:x86_64.bzl` returns the `constraint_value`s for all features of level N and below, and the `config_setting` `@platforms_contrib//cpu/x86_64:at_least_vN` matches platforms that provide them.
+`X86_64_LEVEL_FEATURES` in the same file maps each level to the features it adds to the levels below it.
 
 **Model:** The string flag `@platforms_contrib//cpu/x86_64:model` holds the LLVM name (as accepted by clang's `-march` and `-mtune`, e.g. `znver4`) of the specific CPU a platform corresponds to, or is empty.
 The model is intentionally provided as a flag rather than a constraint and should never be used to derive information about the availability of features.
