@@ -23,9 +23,10 @@ def x86_64_feature(name, baseline = False, refines = None):
     available = name + "_available"
     values = [available]
     default = {}
+
+    # A platform that omits a feature outside the baseline doesn't promise that it's unavailable:
+    # tests built for the platform can also run on CPUs that have the feature.
     if baseline:
-        # Other features must not default to unavailable: this would be a promise that keeps tests
-        # built for a platform that omits them from running on CPUs that have them.
         values.append(name + "_unavailable")
         default["default_constraint_value"] = available
     compat_constraint_setting(
