@@ -11,21 +11,22 @@ def _report():
         "extras": {name: False for name in X86_64_EXTRA_FEATURES},
     }
 
-def _explicit_negatives_test(env):
+def _feature_constraints_test(env):
     report = _report()
     report["features"]["x87"] = True
     report["features"]["avx512f"] = True
     report["features"]["avx512bf16"] = True
     report["extras"]["rdtscp"] = True
-    names = x86_64_feature_constraint_names(report)
-    env.expect.that_int(len(names)).equals(len(X86_64_LLVM_FEATURES) + len(X86_64_EXTRA_FEATURES))
-    for name in ["x87", "avx512bf16", "rdtscp"]:
-        env.expect.that_bool(name + "_available" in names).equals(True)
-    for name in ["sse", "crc32", "push2pop2", "ppx", "ermsb"]:
-        env.expect.that_bool(name + "_unavailable" in names).equals(True)
-    for name in ["cmov", "64bit", "cx8"]:
-        env.expect.that_bool(name + "_available" in names).equals(False)
-        env.expect.that_bool(name + "_unavailable" in names).equals(False)
+    env.expect.that_collection(x86_64_feature_constraint_names(report)).contains_exactly([
+        "avx512bf16_available",
+        "avx512f_available",
+        "fxsr_unavailable",
+        "mmx_unavailable",
+        "rdtscp_available",
+        "sse2_unavailable",
+        "sse_unavailable",
+        "x87_available",
+    ])
 
 def _missing_feature_test(env):
     report = _report()
@@ -59,7 +60,7 @@ def feature_mapping_test_suite(name):
     test_suite(
         name = name,
         basic_tests = [
-            _explicit_negatives_test,
+            _feature_constraints_test,
             _missing_feature_test,
             _unknown_feature_test,
             _malformed_report_test,

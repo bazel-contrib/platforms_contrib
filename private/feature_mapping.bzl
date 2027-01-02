@@ -3,6 +3,7 @@
 load(
     "//cpu/x86_64:x86_64_private.bzl",
     "X86_64_EXTRA_FEATURES",
+    "X86_64_FEATURES",
     "X86_64_FEATURE_REFINEMENTS",
     "X86_64_LLVM_FEATURES",
 )
@@ -44,7 +45,7 @@ def _report_error(report):
     return None
 
 def x86_64_feature_constraint_names(report):
-    """Returns the available or unavailable constraint name for every declared feature."""
+    """Returns the constraint names of all available features and all unavailable baseline features."""
     error = _report_error(report)
     if error:
         fail(error)
@@ -52,6 +53,7 @@ def x86_64_feature_constraint_names(report):
     return sorted([
         name + ("_available" if features[name] else "_unavailable")
         for name in X86_64_LLVM_FEATURES + X86_64_EXTRA_FEATURES
+        if features[name] or name in X86_64_FEATURES["v1"]
     ])
 
 validation_for_tests = struct(report_error = _report_error)

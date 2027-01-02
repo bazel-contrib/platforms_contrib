@@ -142,10 +142,10 @@ Bazel 9.2.0 and later enforce completeness.
 
 **Features:** For each non-obsolete x86-64 CPU feature recognized by LLVM (e.g. `avx2`, `avx512f` or `sha`) and some additional CPUID capabilities (e.g. `ermsb` or `fsrm`), the package `@platforms_contrib//cpu/x86_64/feature` defines:
 
-* the `constraint_value`s `<feature>_available` and `<feature>_unavailable` for platforms and toolchains
+* the `constraint_value` `<feature>_available` for platforms and toolchains
 * the `config_setting`s `<feature>` and `no_<feature>` for `select()`
 
-Features of the x86-64 baseline (`fxsr`, `mmx`, `sse`, `sse2` and `x87`) default to available, all other features to unavailable.
+Features of the x86-64 baseline (`fxsr`, `mmx`, `sse`, `sse2` and `x87`) are available unless a platform sets `<feature>_unavailable`, all other features count as unavailable unless it sets `<feature>_available`.
 See [`x86_64_private.bzl`](cpu/x86_64/x86_64_private.bzl) for the full list of features.
 
 **Levels:** The [x86-64 microarchitecture levels](https://gitlab.com/x86-psABIs/x86-64-ABI) `v1` to `v4` are recognized by the set of features they imply.
@@ -234,6 +234,7 @@ platform(
 ```
 
 Features that are not listed count as unavailable (except for the baseline), so a platform may conservatively omit features.
+Its tests can still run on machines that have them.
 
 A platform's flags persist after transitions to platforms that don't set them.
 Platforms that don't correspond to a specific CPU should thus reset the model with `flags = ["--@platforms_contrib//cpu/x86_64:model="]`, as `@platforms_contrib//host:generic` does.
